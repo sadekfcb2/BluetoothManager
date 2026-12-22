@@ -1,0 +1,266 @@
+<UserControl x:Class="BluetoothManager.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <!-- Sticky Bottom Save Bar -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="28,14">
+            <DockPanel MaxWidth="980">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Content="Reset Defaults"
+                            Command="{Binding ResetDefaultsCommand}"
+                            Margin="0,0,10,0" />
+                    <Button Style="{StaticResource PrimaryButtonStyle}"
+                            Content="Save Settings"
+                            Command="{Binding SaveSettingsCommand}"
+                            MinWidth="130" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           VerticalAlignment="Center"
+                           FontSize="12.5"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
+            <StackPanel MaxWidth="980">
+                <TextBlock Text="Settings"
+                           FontFamily="{StaticResource DisplayFont}"
+                           FontSize="26"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="Configure background execution, automatic reconnection retry policies, device priorities, theme, and diagnostics."
+                           FontSize="13"
+                           Margin="0,3,0,20"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                <!-- Startup & System Tray -->
+                <Border Style="{StaticResource FluentCardStyle}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Startup &amp; Background Behavior"
+                                   FontSize="15.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Margin="0,0,0,12" />
+
+                        <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                  IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                  Content="Start with Windows (launches minimized to system tray)"
+                                  Margin="0,0,0,10" />
+                        <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                  IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
+                                  Content="Minimize to system tray when minimizing window"
+                                  Margin="0,0,0,10" />
+                        <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                  IsChecked="{Binding RunInBackground, Mode=TwoWay}"
+                                  Content="Keep running in background when closing window" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Auto-Reconnect & Retry Policy -->
+                <Border Style="{StaticResource FluentCardStyle}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Automatic Reconnection &amp; Exponential Backoff"
+                                   FontSize="15.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Margin="0,0,0,12" />
+
+                        <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                  IsChecked="{Binding AutoReconnectGloballyEnabled, Mode=TwoWay}"
+                                  Content="Enable automatic reconnection globally"
+                                  Margin="0,0,0,10" />
+                        <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                  IsChecked="{Binding EnableBleAdvertisementAssist, Mode=TwoWay}"
+                                  Content="Enable battery-saving passive BLE advertisement wakeup detection"
+                                  Margin="0,0,0,10" />
+                        <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                  IsChecked="{Binding AutoTryDefaultPairingPin, Mode=TwoWay}"
+                                  Content="Auto-try PIN '0000' when pairing controllers/legacy devices (prompts if rejected)"
+                                  Margin="0,0,0,16" />
+
+                        <UniformGrid Columns="3" Margin="0,0,0,12">
+                            <StackPanel Margin="0,0,12,10">
+                                <TextBlock Text="Initial Retry Delay (sec)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding RetryInitialDelaySeconds, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="6,0,6,10">
+                                <TextBlock Text="Backoff Multiplier (e.g. 2.0)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding RetryBackoffMultiplier, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="12,0,0,10">
+                                <TextBlock Text="Max Retry Delay (sec)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding RetryMaxDelaySeconds, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Maximum Retry Count" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding MaxRetryCount, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="6,0,6,0">
+                                <TextBlock Text="Connection Timeout (sec)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding ConnectionTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="12,0,0,0">
+                                <TextBlock Text="Max Concurrent Attempts" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding MaxConcurrentConnections, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <Border Background="{DynamicResource ElevatedSurfaceBrush}" CornerRadius="8" Padding="12,8">
+                            <TextBlock Text="{Binding BackoffPreview}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Device Connection Priority -->
+                <Border Style="{StaticResource FluentCardStyle}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Device Connection Priorities"
+                                   FontSize="15.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Margin="0,0,0,4" />
+                        <TextBlock Text="Lower priority values connect first (1 = primary headphones or preferred device)."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,12" />
+
+                        <ItemsControl ItemsSource="{Binding DevicePriorities}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource ElevatedSurfaceBrush}"
+                                            CornerRadius="8"
+                                            Padding="12,8"
+                                            Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Category}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                            </StackPanel>
+
+                                            <TextBox Grid.Column="1"
+                                                     Style="{StaticResource FluentTextBoxStyle}"
+                                                     Text="{Binding Priority, UpdateSourceTrigger=PropertyChanged}"
+                                                     Margin="0,0,8,0" />
+
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                        Content="Higher"
+                                                        Padding="8,5"
+                                                        FontSize="11.5"
+                                                        Margin="0,0,6,0"
+                                                        Command="{Binding DataContext.MovePriorityUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                        Content="Lower"
+                                                        Padding="8,5"
+                                                        FontSize="11.5"
+                                                        Command="{Binding DataContext.MovePriorityDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Appearance & Notifications -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource FluentCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Appearance"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Margin="0,0,0,12" />
+                            <TextBlock Text="Application Theme" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                            <ComboBox Style="{StaticResource FluentComboBoxStyle}"
+                                      ItemsSource="{Binding ThemeOptions}"
+                                      SelectedItem="{Binding SelectedTheme}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource FluentCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Notifications"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Margin="0,0,0,12" />
+                            <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                      IsChecked="{Binding EnableNotifications, Mode=TwoWay}"
+                                      Content="Enable desktop notifications"
+                                      Margin="0,0,0,8" />
+                            <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                      IsChecked="{Binding NotifyOnConnected, Mode=TwoWay}"
+                                      IsEnabled="{Binding EnableNotifications}"
+                                      Content="Notify when device connects"
+                                      Margin="0,0,0,8" />
+                            <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                      IsChecked="{Binding NotifyOnDisconnected, Mode=TwoWay}"
+                                      IsEnabled="{Binding EnableNotifications}"
+                                      Content="Notify on disconnection"
+                                      Margin="0,0,0,8" />
+                            <CheckBox Style="{StaticResource FluentToggleSwitchStyle}"
+                                      IsChecked="{Binding NotifyOnFailed, Mode=TwoWay}"
+                                      IsEnabled="{Binding EnableNotifications}"
+                                      Content="Notify when reconnection fails" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Logs & Storage Diagnostics -->
+                <Border Style="{StaticResource FluentCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Diagnostics &amp; Logs"
+                                   FontSize="15.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Margin="0,0,0,8" />
+                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap">
+                            <Run Text="Logs: " /><Run Text="{Binding LogDirectoryPath, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12">
+                            <Run Text="Config: " /><Run Text="{Binding SettingsFilePath, Mode=OneWay}" />
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="Open Logs Folder"
+                                    Command="{Binding OpenLogsFolderCommand}"
+                                    Margin="0,0,10,0" />
+                            <Button Style="{StaticResource DangerButtonStyle}"
+                                    Content="Clear Application Logs"
+                                    Command="{Binding ClearLogsCommand}"
+                                    Margin="0,0,10,0" />
+                            <Button Style="{StaticResource DangerButtonStyle}"
+                                    Content="Clear Connection History"
+                                    Command="{Binding ClearHistoryCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

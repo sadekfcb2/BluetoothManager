@@ -1,0 +1,24 @@
+# Build artifacts & published binaries
+bin/
+obj/
+dist/
+TestResults/
+
+# IDE & user-specific files
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local runtime data, logs & signing keys
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.pfx
+*.snk
+*.cer
+appsettings.local.json
+

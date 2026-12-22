@@ -1,0 +1,143 @@
+<UserControl x:Class="BluetoothManager.App.Views.ActivityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="28,24">
+        <!-- Header & Filters -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <DockPanel Margin="0,0,0,14">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding RefreshCommand}"
+                            Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0" />
+                            <TextBlock Text="Refresh" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource DangerButtonStyle}"
+                            Content="Clear History"
+                            Command="{Binding ClearHistoryCommand}" />
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Text="Connection Activity"
+                               FontFamily="{StaticResource DisplayFont}"
+                               FontSize="26"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock FontSize="13" Margin="0,3,0,0" Foreground="{DynamicResource TextSecondaryBrush}">
+                        <Run Text="Audit log of verified connections, retries, disconnections, and diagnostic error messages (" />
+                        <Run Text="{Binding TotalCount, Mode=OneWay}" />
+                        <Run Text=" events)." />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="210" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0">
+                    <TextBox Style="{StaticResource FluentTextBoxStyle}"
+                             Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                             Padding="32,7,10,7" />
+                    <TextBlock Text="&#xE721;"
+                               FontFamily="{StaticResource IconFont}"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Left"
+                               Margin="12,0,0,0"
+                               IsHitTestVisible="False" />
+                </Grid>
+
+                <ComboBox Grid.Column="2"
+                          Style="{StaticResource FluentComboBoxStyle}"
+                          ItemsSource="{Binding EventFilterOptions}"
+                          SelectedItem="{Binding SelectedEventFilter}" />
+            </Grid>
+        </StackPanel>
+
+        <!-- Activity Log List -->
+        <Border Style="{StaticResource FluentCardStyle}" Padding="0">
+            <Grid>
+                <TextBlock Text="No connection activity recorded yet."
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="14"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVis}}"
+                              Padding="16">
+                    <ItemsControl ItemsSource="{Binding FilteredEntries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="6,11">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="145" />
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="165" />
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Timestamp, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   VerticalAlignment="Center" />
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding DeviceDisplayName}"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,10,0" />
+
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="7" Height="7"
+                                                     Fill="{Binding EventType, Converter={StaticResource EventToBrush}}"
+                                                     Margin="0,0,7,0" />
+                                            <TextBlock Text="{Binding EventType}"
+                                                       FontSize="12.5"
+                                                       FontWeight="Medium"
+                                                       Foreground="{Binding EventType, Converter={StaticResource EventToBrush}}" />
+                                        </StackPanel>
+
+                                        <Border Grid.Column="3"
+                                                Background="{DynamicResource ElevatedSurfaceBrush}"
+                                                CornerRadius="6"
+                                                Padding="8,3"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Result}"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Border>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding ErrorMessage}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>

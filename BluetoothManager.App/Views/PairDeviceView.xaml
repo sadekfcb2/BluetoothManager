@@ -1,0 +1,402 @@
+<UserControl x:Class="BluetoothManager.App.Views.PairDeviceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <DockPanel Margin="28,24">
+            <!-- Header & Scan Controls -->
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                <DockPanel Margin="0,0,0,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding StartScanCommand}"
+                                Visibility="{Binding IsScanning, Converter={StaticResource InverseBoolToVis}}"
+                                IsEnabled="{Binding IsPairingInProgress, Converter={StaticResource InverseBool}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0" />
+                                <TextBlock Text="Start Scanning" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource DangerButtonStyle}"
+                                Command="{Binding StopScanCommand}"
+                                Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE71A;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0" />
+                                <TextBlock Text="Stop Scan" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="Discover &amp; Pair New Devices"
+                                   FontFamily="{StaticResource DisplayFont}"
+                                   FontSize="26"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding ScanStatusText}"
+                                   FontSize="13"
+                                   Margin="0,3,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Scanning Progress Bar -->
+                <ProgressBar Height="3"
+                             IsIndeterminate="True"
+                             Foreground="{DynamicResource AccentBrush}"
+                             Background="{DynamicResource ElevatedSurfaceBrush}"
+                             BorderThickness="0"
+                             Margin="0,0,0,14"
+                             Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+
+                <!-- Search / Protocol / Options Bar -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="175" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0">
+                        <TextBox Style="{StaticResource FluentTextBoxStyle}"
+                                 Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                 Padding="32,7,10,7" />
+                        <TextBlock Text="&#xE721;"
+                                   FontFamily="{StaticResource IconFont}"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Left"
+                                   Margin="12,0,0,0"
+                                   IsHitTestVisible="False" />
+                        <TextBlock Text="Filter nearby devices by name or MAC address..."
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Left"
+                                   Margin="34,0,0,0"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SearchQuery}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <ComboBox Grid.Column="2"
+                              Style="{StaticResource FluentComboBoxStyle}"
+                              ItemsSource="{Binding ProtocolFilterOptions}"
+                              SelectedItem="{Binding SelectedProtocolFilter}" />
+
+                    <CheckBox Grid.Column="4"
+                              Style="{StaticResource FluentToggleSwitchStyle}"
+                              IsChecked="{Binding AutoTryDefaultPin0000, Mode=TwoWay}"
+                              Content="Auto-try PIN 0000"
+                              ToolTip="When enabled, automatically tries PIN '0000' for controllers/legacy devices and prompts if it fails. Turn off to enter the PIN manually right away."
+                              VerticalAlignment="Center" />
+
+                    <CheckBox Grid.Column="6"
+                              Style="{StaticResource FluentToggleSwitchStyle}"
+                              IsChecked="{Binding ShowUnnamedDevices, Mode=TwoWay}"
+                              Content="Show unnamed"
+                              VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- Feedback & Post-Pairing Quick Action Banner -->
+                <Border Visibility="{Binding StatusBanner, Converter={StaticResource StringToVis}}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="14,10"
+                        Margin="0,12,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsStatusError}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right"
+                                    Orientation="Horizontal"
+                                    Visibility="{Binding ShowEnableAutoReconnectAction, Converter={StaticResource BoolToVis}}"
+                                    Margin="12,0,0,0">
+                            <Button Style="{StaticResource PrimaryButtonStyle}"
+                                    Content="Enable Auto-Reconnect"
+                                    Padding="10,5"
+                                    FontSize="12"
+                                    Margin="0,0,8,0"
+                                    Command="{Binding EnableAutoReconnectForLastPairedCommand}" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="View Paired Devices"
+                                    Padding="10,5"
+                                    FontSize="12"
+                                    Command="{Binding GoToPairedDevicesCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding StatusBanner}"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsStatusError}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Discovered Devices Results Area -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <!-- Empty / Ready State -->
+                    <Border Visibility="{Binding HasNoDiscoveredDevices, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource FluentCardStyle}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            MaxWidth="480"
+                            Margin="0,44,0,0"
+                            Padding="34">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE701;"
+                                       FontFamily="{StaticResource IconFont}"
+                                       FontSize="42"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,12" />
+                            <TextBlock FontSize="17"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Ready to Discover Nearby Devices" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsScanning}" Value="True">
+                                                <Setter Property="Text" Value="Listening for Nearby Bluetooth Devices..." />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="Make sure your headphones, speaker, game controller, or peripheral is in Pairing Mode, then click Start Scanning. Pairing only happens when you explicitly click Pair."
+                                       FontSize="12.5"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,8,0,16" />
+                            <Button Style="{StaticResource PrimaryButtonStyle}"
+                                    Content="Start Scanning Now"
+                                    Command="{Binding StartScanCommand}"
+                                    Visibility="{Binding IsScanning, Converter={StaticResource InverseBoolToVis}}"
+                                    HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Discovered Nearby Device Cards -->
+                    <ItemsControl ItemsSource="{Binding FilteredNearbyDevices}"
+                                  Visibility="{Binding HasNoDiscoveredDevices, Converter={StaticResource InverseBoolToVis}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource InteractiveCardStyle}"
+                                        Width="334"
+                                        Margin="0,0,14,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0"
+                                                    Width="44"
+                                                    Height="44"
+                                                    CornerRadius="12"
+                                                    Background="{DynamicResource AccentSubtleBrush}"
+                                                    Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Category, Converter={StaticResource CategoryToGlyph}}"
+                                                           FontFamily="{StaticResource IconFont}"
+                                                           FontSize="20"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           FontSize="15"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding BluetoothAddress}"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource TextMutedBrush}"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+
+                                            <Border Grid.Column="2"
+                                                    Background="{DynamicResource ElevatedSurfaceBrush}"
+                                                    CornerRadius="8"
+                                                    Padding="8,4"
+                                                    VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding ProtocolBadge}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentBrush}" />
+                                            </Border>
+                                        </Grid>
+
+                                        <DockPanel Margin="0,0,0,12">
+                                            <TextBlock DockPanel.Dock="Right"
+                                                       Text="{Binding SignalLabel}"
+                                                       Visibility="{Binding SignalLabel, Converter={StaticResource StringToVis}}"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Text="{Binding CategoryLabel}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </DockPanel>
+
+                                        <Button Style="{StaticResource PrimaryButtonStyle}"
+                                                Command="{Binding PairCommand}"
+                                                IsEnabled="{Binding IsPairing, Converter={StaticResource InverseBool}}">
+                                            <Button.Content>
+                                                <TextBlock>
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Pair Device" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPairing}" Value="True">
+                                                                    <Setter Property="Text" Value="Pairing..." />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Button.Content>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- Interactive Windows Pairing Ceremony Modal Overlay -->
+        <Grid Visibility="{Binding IsPairingPromptVisible, Converter={StaticResource BoolToVis}}"
+              Background="#A8000000">
+            <Border Style="{StaticResource FluentCardStyle}"
+                    Width="430"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Padding="24">
+                <StackPanel>
+                    <TextBlock Text="{Binding PromptTitle}"
+                               FontFamily="{StaticResource DisplayFont}"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                    <TextBlock Text="{Binding PromptMessage}"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,8,0,16" />
+
+                    <!-- Display PIN (ConfirmPinMatch or DisplayPin) -->
+                    <Border Visibility="{Binding PromptPinDisplay, Converter={StaticResource StringToVis}}"
+                            Background="{DynamicResource ElevatedSurfaceBrush}"
+                            BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="16"
+                            Margin="0,0,0,18">
+                        <TextBlock Text="{Binding PromptPinDisplay}"
+                                   FontFamily="Consolas"
+                                   FontSize="32"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+
+                    <!-- Enter PIN Box (ProvidePin) -->
+                    <StackPanel Visibility="{Binding IsPinEntryMode, Converter={StaticResource BoolToVis}}"
+                                Margin="0,0,0,18">
+                        <TextBlock Text="Pairing PIN / Password" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                        <TextBox Style="{StaticResource FluentTextBoxStyle}"
+                                 Text="{Binding PromptEnteredPin, UpdateSourceTrigger=PropertyChanged}"
+                                 FontFamily="Consolas"
+                                 FontSize="18">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding AcceptPairingPromptCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Common PINs:" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="0000" Padding="8,3" FontSize="11.5" Margin="0,0,6,0"
+                                    Command="{Binding FillQuickPinCommand}" CommandParameter="0000" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="1234" Padding="8,3" FontSize="11.5" Margin="0,0,6,0"
+                                    Command="{Binding FillQuickPinCommand}" CommandParameter="1234" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="1111" Padding="8,3" FontSize="11.5"
+                                    Command="{Binding FillQuickPinCommand}" CommandParameter="1111" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Content="Cancel"
+                                Command="{Binding CancelPairingPromptCommand}"
+                                Visibility="{Binding IsDisplayPinOnlyMode, Converter={StaticResource InverseBoolToVis}}"
+                                Margin="0,0,10,0" />
+                        <Button Command="{Binding AcceptPairingPromptCommand}"
+                                MinWidth="120">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+                                    <Setter Property="Content" Value="Confirm &amp; Pair" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDisplayPinOnlyMode}" Value="True">
+                                            <Setter Property="Content" Value="Close" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsPinEntryMode}" Value="True">
+                                            <Setter Property="Content" Value="Submit PIN" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

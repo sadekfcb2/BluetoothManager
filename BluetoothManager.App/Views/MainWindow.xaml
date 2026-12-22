@@ -1,0 +1,185 @@
+<Window x:Class="BluetoothManager.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bluetooth Manager"
+        Width="1180"
+        Height="760"
+        MinWidth="920"
+        MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{StaticResource PrimaryFont}"
+        Icon="/Assets/app-icon.ico">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="236" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar Navigation -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="16,20">
+            <DockPanel LastChildFill="True">
+                <!-- App Brand Header -->
+                <StackPanel DockPanel.Dock="Top" Margin="4,0,4,22">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="38"
+                                Height="38"
+                                CornerRadius="10"
+                                Background="{DynamicResource AccentSubtleBrush}"
+                                BorderBrush="{DynamicResource AccentBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="&#xE702;"
+                                       FontFamily="{StaticResource IconFont}"
+                                       FontSize="19"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Bluetooth Manager"
+                                       FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="Auto-Reconnect Engine"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Bottom Live Status Footer -->
+                <Border DockPanel.Dock="Bottom"
+                        Background="{DynamicResource CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource SubtleBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="8" Height="8" Margin="0,0,8,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSidebarRadioOn}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding SidebarRadioStatus}"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </StackPanel>
+                            <TextBlock HorizontalAlignment="Right"
+                                       VerticalAlignment="Center"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}">
+                                <Run Text="{Binding SidebarConnectedCount, Mode=OneWay}" />
+                                <Run Text=" active" />
+                            </TextBlock>
+                        </Grid>
+
+                        <Border Background="{DynamicResource ElevatedSurfaceBrush}"
+                                CornerRadius="6"
+                                Padding="8,5">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72C;"
+                                           FontFamily="{StaticResource IconFont}"
+                                           FontSize="11"
+                                           Margin="0,1,6,0"
+                                           Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Auto-Reconnect: Paused" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAutoReconnectActive}" Value="True">
+                                                    <Setter Property="Text" Value="Auto-Reconnect: Active" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Navigation Buttons -->
+                <StackPanel>
+                    <RadioButton Style="{StaticResource NavButtonStyle}"
+                                 GroupName="MainNav"
+                                 IsChecked="{Binding SelectedNavKey, Converter={StaticResource StringEquals}, ConverterParameter=Dashboard, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="Dashboard">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,1,12,0" />
+                            <TextBlock Text="Dashboard" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource NavButtonStyle}"
+                                 GroupName="MainNav"
+                                 IsChecked="{Binding SelectedNavKey, Converter={StaticResource StringEquals}, ConverterParameter=PairDevice, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="PairDevice">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,1,12,0" />
+                            <TextBlock Text="Pair New Device" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource NavButtonStyle}"
+                                 GroupName="MainNav"
+                                 IsChecked="{Binding SelectedNavKey, Converter={StaticResource StringEquals}, ConverterParameter=Devices, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="Devices">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE702;" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,1,12,0" />
+                            <TextBlock Text="Devices" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource NavButtonStyle}"
+                                 GroupName="MainNav"
+                                 IsChecked="{Binding SelectedNavKey, Converter={StaticResource StringEquals}, ConverterParameter=Activity, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="Activity">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,1,12,0" />
+                            <TextBlock Text="Connection Activity" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource NavButtonStyle}"
+                                 GroupName="MainNav"
+                                 IsChecked="{Binding SelectedNavKey, Converter={StaticResource StringEquals}, ConverterParameter=Settings, Mode=OneWay}"
+                                 Command="{Binding NavigateCommand}"
+                                 CommandParameter="Settings">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,1,12,0" />
+                            <TextBlock Text="Settings" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Active Page Content Host -->
+        <ContentControl Grid.Column="1"
+                        Content="{Binding CurrentPage}"
+                        Margin="0" />
+    </Grid>
+</Window>
