@@ -479,3 +479,25 @@ public sealed class StubBluetoothPairingService : IBluetoothPairingService
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
+
+public sealed class MockBluetoothBatteryService : IBluetoothBatteryService
+{
+    public ConcurrentDictionary<string, BatteryReading> ScriptedReadings { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public int PollCount { get; private set; }
+
+    public Task<IReadOnlyDictionary<string, BatteryReading>> ReadBatteryLevelsAsync(
+        IReadOnlyList<BluetoothDeviceInfo> connectedDevices,
+        CancellationToken cancellationToken = default)
+    {
+        PollCount++;
+        var result = new Dictionary<string, BatteryReading>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dev in connectedDevices)
+        {
+            if (ScriptedReadings.TryGetValue(dev.DeviceId, out var reading))
+            {
+                result[dev.DeviceId] = reading;
+            }
+        }
+        return Task.FromResult<IReadOnlyDictionary<string, BatteryReading>>(result);
+    }
+}

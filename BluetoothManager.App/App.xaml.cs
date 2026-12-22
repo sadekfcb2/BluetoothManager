@@ -143,6 +143,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IBluetoothRadioController, WinRtBluetoothRadioController>();
         services.AddSingleton<IBluetoothDeviceDiscovery, WinRtDeviceDiscoveryService>();
         services.AddSingleton<IBluetoothPairingService, WinRtBluetoothPairingService>();
+        services.AddSingleton<IBluetoothBatteryService, WindowsBluetoothBatteryService>();
 
         // Connection strategies (Composite selects highest-precedence documented Windows API)
         services.AddSingleton<IConnectionStrategy, BluetoothAudioConnectionStrategy>();

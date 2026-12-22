@@ -268,6 +268,26 @@
                                                            FontSize="11"
                                                            Foreground="{DynamicResource InfoBrush}" />
                                             </Border>
+                                            <Border Visibility="{Binding HasBatteryLevel, Converter={StaticResource BoolToVis}}"
+                                                    Background="{Binding BatteryLevelPercent, Converter={StaticResource BatteryToBg}}"
+                                                    CornerRadius="6"
+                                                    Padding="7,3"
+                                                    Margin="0,0,6,4"
+                                                    ToolTip="{Binding BatteryTooltip}">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding BatteryGlyph}"
+                                                               FontFamily="{StaticResource IconFont}"
+                                                               FontSize="12"
+                                                               VerticalAlignment="Center"
+                                                               Margin="0,0,5,0"
+                                                               Foreground="{Binding BatteryLevelPercent, Converter={StaticResource BatteryToBrush}}" />
+                                                    <TextBlock Text="{Binding BatteryLabel}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{Binding BatteryLevelPercent, Converter={StaticResource BatteryToBrush}}" />
+                                                </StackPanel>
+                                            </Border>
                                         </WrapPanel>
 
                                         <!-- Last Connected & Live Reconnect Info -->
@@ -475,6 +495,14 @@
                                        TextWrapping="Wrap"
                                        Margin="0,4,0,10" />
 
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Battery" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding SelectedDevice.BatteryDetailText}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Right"
+                                           Foreground="{Binding SelectedDevice.BatteryLevelPercent, Converter={StaticResource BatteryToBrush}}" />
+                            </Grid>
                             <Grid Margin="0,0,0,4">
                                 <TextBlock Text="First Seen" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
                                 <TextBlock Text="{Binding SelectedDevice.FirstSeen, Converter={StaticResource RelativeTime}}"

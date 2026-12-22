@@ -24,6 +24,9 @@
             <conv:ConnectionStateToBackgroundConverter x:Key="StateToBg" />
             <conv:RelativeTimeConverter x:Key="RelativeTime" />
             <conv:EventTypeToBrushConverter x:Key="EventToBrush" />
+            <conv:BatteryLevelToBrushConverter x:Key="BatteryToBrush" />
+            <conv:BatteryLevelToBackgroundConverter x:Key="BatteryToBg" />
+            <conv:BatteryLevelToGlyphConverter x:Key="BatteryToGlyph" />
 
             <!-- ViewModel -> View DataTemplates -->
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}">

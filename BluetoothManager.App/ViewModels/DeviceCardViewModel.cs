@@ -42,7 +42,68 @@ public sealed partial class DeviceCardViewModel : ObservableObject
     [ObservableProperty] private DateTimeOffset? _nextRetryAt;
     [ObservableProperty] private string? _lastError;
     [ObservableProperty] private short? _signalStrengthDbm;
+    [ObservableProperty] private int? _batteryLevelPercent;
+    [ObservableProperty] private bool? _isBatteryCharging;
+    [ObservableProperty] private BatteryReadingSource _batterySource;
+    [ObservableProperty] private string? _batterySourceDetails;
+    [ObservableProperty] private DateTimeOffset? _batteryUpdatedAt;
     [ObservableProperty] private bool _isBusy;
+
+    public bool HasBatteryLevel => BatteryLevelPercent.HasValue;
+
+    public string BatteryLabel => BatteryLevelPercent.HasValue
+        ? (IsBatteryCharging == true ? $"{BatteryLevelPercent.Value}% ⚡" : $"{BatteryLevelPercent.Value}%")
+        : string.Empty;
+
+    public string BatteryGlyph
+    {
+        get
+        {
+            if (!BatteryLevelPercent.HasValue) return "\uE83F";
+            var pct = BatteryLevelPercent.Value;
+            if (IsBatteryCharging == true)
+            {
+                return pct switch
+                {
+                    <= 14 => "\uE85A",
+                    <= 24 => "\uE85B",
+                    <= 34 => "\uE85C",
+                    <= 44 => "\uE85D",
+                    <= 54 => "\uE85E",
+                    <= 64 => "\uE85F",
+                    <= 74 => "\uE860",
+                    <= 84 => "\uE861",
+                    <= 94 => "\uE862",
+                    _ => "\uEA93"
+                };
+            }
+
+            return pct switch
+            {
+                <= 9 => "\uE850",
+                <= 19 => "\uE851",
+                <= 29 => "\uE852",
+                <= 39 => "\uE853",
+                <= 49 => "\uE854",
+                <= 59 => "\uE855",
+                <= 69 => "\uE856",
+                <= 79 => "\uE857",
+                <= 89 => "\uE858",
+                <= 99 => "\uE859",
+                _ => "\uE83F"
+            };
+        }
+    }
+
+    public string BatteryTooltip => BatteryLevelPercent.HasValue
+        ? $"Battery: {BatteryLevelPercent.Value}%{(IsBatteryCharging == true ? " (Charging)" : string.Empty)} — {BatterySourceDetails ?? BatterySource.ToString()}"
+        : string.Empty;
+
+    public string BatteryDetailText => BatteryLevelPercent.HasValue
+        ? $"{BatteryLevelPercent.Value}%{(IsBatteryCharging == true ? " (Charging)" : string.Empty)} • {BatterySourceDetails ?? BatterySource.ToString()}"
+        : IsConnected
+            ? "Not reported by device"
+            : "Connect device to read";
 
     public bool IsConnected => ConnectionState == ConnectionState.Connected;
     public bool IsConnecting => ConnectionState == ConnectionState.Connecting || ReconnectState == ReconnectTrackingState.Connecting;
@@ -177,6 +238,11 @@ public sealed partial class DeviceCardViewModel : ObservableObject
             NextRetryAt = model.NextRetryAt;
             LastError = model.LastError;
             SignalStrengthDbm = model.SignalStrengthDbm;
+            BatteryLevelPercent = model.BatteryLevelPercent;
+            IsBatteryCharging = model.IsBatteryCharging;
+            BatterySource = model.BatterySource;
+            BatterySourceDetails = model.BatterySourceDetails;
+            BatteryUpdatedAt = model.BatteryUpdatedAt;
         }
         finally
         {
@@ -188,6 +254,11 @@ public sealed partial class DeviceCardViewModel : ObservableObject
         OnPropertyChanged(nameof(CanProgrammaticallyConnect));
         OnPropertyChanged(nameof(CanProgrammaticallyDisconnect));
         OnPropertyChanged(nameof(HasCustomAlias));
+        OnPropertyChanged(nameof(HasBatteryLevel));
+        OnPropertyChanged(nameof(BatteryLabel));
+        OnPropertyChanged(nameof(BatteryGlyph));
+        OnPropertyChanged(nameof(BatteryTooltip));
+        OnPropertyChanged(nameof(BatteryDetailText));
         OnPropertyChanged(nameof(CardSubtitle));
         OnPropertyChanged(nameof(ProtocolBadge));
         OnPropertyChanged(nameof(CategoryLabel));

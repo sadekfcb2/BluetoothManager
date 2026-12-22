@@ -184,3 +184,70 @@ public sealed class EventTypeToBrushConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+public sealed class BatteryLevelToBrushConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var app = System.Windows.Application.Current;
+        var key = value is int pct
+            ? pct switch
+            {
+                <= 20 => "DangerBrush",
+                <= 49 => "WarningBrush",
+                _ => "SuccessBrush"
+            }
+            : "TextMutedBrush";
+
+        return app?.TryFindResource(key) as Brush ?? Brushes.Gray;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class BatteryLevelToBackgroundConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var app = System.Windows.Application.Current;
+        var key = value is int pct
+            ? pct switch
+            {
+                <= 20 => "DangerSubtleBrush",
+                <= 49 => "WarningSubtleBrush",
+                _ => "SuccessSubtleBrush"
+            }
+            : "ElevatedSurfaceBrush";
+
+        return app?.TryFindResource(key) as Brush ?? Brushes.Transparent;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class BatteryLevelToGlyphConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not int pct) return "\uE83F";
+        return pct switch
+        {
+            <= 9 => "\uE850",
+            <= 19 => "\uE851",
+            <= 29 => "\uE852",
+            <= 39 => "\uE853",
+            <= 49 => "\uE854",
+            <= 59 => "\uE855",
+            <= 69 => "\uE856",
+            <= 79 => "\uE857",
+            <= 89 => "\uE858",
+            <= 99 => "\uE859",
+            _ => "\uE83F"
+        };
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

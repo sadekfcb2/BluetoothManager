@@ -59,6 +59,13 @@ public sealed class BluetoothDeviceInfo
     public bool HasAudioPlaybackSink { get; set; }
     public short? SignalStrengthDbm { get; set; }
 
+    // Live battery telemetry (never persisted as stale state; null when unsupported or offline)
+    public int? BatteryLevelPercent { get; set; }
+    public bool? IsBatteryCharging { get; set; }
+    public BatteryReadingSource BatterySource { get; set; } = BatteryReadingSource.None;
+    public string? BatterySourceDetails { get; set; }
+    public DateTimeOffset? BatteryUpdatedAt { get; set; }
+
     // Reconnection engine live status
     public ReconnectTrackingState ReconnectState { get; set; } = ReconnectTrackingState.Idle;
     public int CurrentRetryAttempt { get; set; }
@@ -103,6 +110,11 @@ public sealed class BluetoothDeviceInfo
         HasAudioEndpoint = HasAudioEndpoint,
         HasAudioPlaybackSink = HasAudioPlaybackSink,
         SignalStrengthDbm = SignalStrengthDbm,
+        BatteryLevelPercent = BatteryLevelPercent,
+        IsBatteryCharging = IsBatteryCharging,
+        BatterySource = BatterySource,
+        BatterySourceDetails = BatterySourceDetails,
+        BatteryUpdatedAt = BatteryUpdatedAt,
         ReconnectState = ReconnectState,
         CurrentRetryAttempt = CurrentRetryAttempt,
         MaxRetryAttempts = MaxRetryAttempts,

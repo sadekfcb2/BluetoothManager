@@ -26,6 +26,7 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
     private readonly INotificationService _notificationService;
     private readonly IClock _clock;
     private readonly ILogger<DeviceMonitoringService> _logger;
+    private readonly IBluetoothBatteryService? _batteryService;
 
     private readonly ConcurrentDictionary<string, BluetoothDeviceInfo> _devices = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> _manualDisconnectInFlight = new(StringComparer.OrdinalIgnoreCase);
@@ -34,9 +35,12 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
     private readonly ConcurrentDictionary<string, byte> _autoUnpairInProgressById = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTimeOffset> _suppressAutoUnpairUntilByDeviceId = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _syncLock = new(1, 1);
+    private readonly SemaphoreSlim _batteryRefreshLock = new(1, 1);
     private readonly object _autoRePairLock = new();
     private CancellationTokenSource? _autoRePairLoopCts;
     private Task? _autoRePairLoopTask;
+    private CancellationTokenSource? _batteryPollCts;
+    private Task? _batteryPollTask;
     private DateTimeOffset _suppressUnexpectedDisconnectUntilUtc = DateTimeOffset.MinValue;
     private volatile bool _isAutoRePairListenerActive;
     private volatile bool _isAutoRePairListenerPaused;
@@ -67,7 +71,8 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
         ISystemPowerMonitor powerMonitor,
         INotificationService notificationService,
         IClock clock,
-        ILogger<DeviceMonitoringService> logger)
+        ILogger<DeviceMonitoringService> logger,
+        IBluetoothBatteryService? batteryService = null)
     {
         _discovery = discovery;
         _pairingService = pairingService;
@@ -82,6 +87,7 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
         _notificationService = notificationService;
         _clock = clock;
         _logger = logger;
+        _batteryService = batteryService;
     }
 
     public IReadOnlyList<BluetoothDeviceInfo> GetDevicesSnapshot() =>
@@ -148,6 +154,8 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
 
             _started = true;
             EvaluateAutoRePairListener();
+            StartBatteryPollingLoop();
+            _ = RefreshBatteryLevelsAsync(delayBeforeRead: TimeSpan.Zero);
             _logger.LogInformation("DeviceMonitoringService started with {Count} device(s).", _devices.Count);
         }
         finally
@@ -181,6 +189,7 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
             _pairingService.NearbyDeviceUpdated -= OnNearbyDeviceForAutoRePair;
 
             StopAutoRePairListener();
+            StopBatteryPollingLoop();
             _powerMonitor.Stop();
             _audioEndpointService.StopMonitoring();
             await _discovery.StopWatchingAsync(cancellationToken).ConfigureAwait(false);
@@ -503,6 +512,7 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
         UpdateBleAdvertisementTargets();
         EnforceAutoUnpairForDisconnectedTargets();
         EvaluateAutoRePairListener();
+        _ = RefreshBatteryLevelsAsync(delayBeforeRead: TimeSpan.Zero);
     }
 
     private void OnDeviceDiscovered(object? sender, DeviceDiscoveredEventArgs e)
@@ -543,6 +553,7 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
         {
             existing.IsAvailable = false;
             existing.IsPaired = false;
+            ClearBatteryTelemetry(existing);
             var prev = existing.ConnectionState;
             existing.ConnectionState = existing.AutoRePairOnDisconnect
                 ? ConnectionState.Disconnected
@@ -638,10 +649,11 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
             StopAutoRePairListener();
             foreach (var dev in _devices.Values)
             {
-                if (dev.ConnectionState == ConnectionState.Connected)
+                if (dev.ConnectionState == ConnectionState.Connected || dev.BatteryLevelPercent.HasValue)
                 {
                     dev.ConnectionState = ConnectionState.Disconnected;
                     dev.IsAvailable = false;
+                    ClearBatteryTelemetry(dev);
                     DeviceAddedOrUpdated?.Invoke(this, new DeviceDiscoveredEventArgs(dev.Clone(), isUpdate: true));
                 }
             }
@@ -790,6 +802,10 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
             {
                 existing.LastConnected = now;
             }
+            else if (existing.ConnectionState != ConnectionState.Connected)
+            {
+                ClearBatteryTelemetry(existing);
+            }
 
             ApplySupportMetadata(existing);
             merged = existing;
@@ -880,6 +896,11 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
 
         if (previous == ConnectionState.Connected && current == ConnectionState.Disconnected)
         {
+            if (_devices.TryGetValue(device.DeviceId, out var liveDev) && ClearBatteryTelemetry(liveDev))
+            {
+                DeviceAddedOrUpdated?.Invoke(this, new DeviceDiscoveredEventArgs(liveDev.Clone(), isUpdate: true));
+            }
+
             // If user opted this device into Auto Unpair & Re-Pair mode (e.g. DualShock 4 on BT 2.0),
             // automatically unpair it to purge stale link keys and wait for Pairing Mode instead of reporting failure.
             if (device.AutoRePairOnDisconnect)
@@ -912,10 +933,15 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
                 _notificationService.NotifyDisconnected(device, unexpected: true);
             }
         }
-        else if (current == ConnectionState.Connected && device.AutoRePairOnDisconnect)
+        else if (current == ConnectionState.Connected)
         {
-            // Device is connected -> re-evaluate listener so scanning stops immediately if no other devices wait
-            EvaluateAutoRePairListener();
+            if (device.AutoRePairOnDisconnect)
+            {
+                // Device is connected -> re-evaluate listener so scanning stops immediately if no other devices wait
+                EvaluateAutoRePairListener();
+            }
+
+            _ = RefreshBatteryLevelsAsync(delayBeforeRead: TimeSpan.FromMilliseconds(700));
         }
     }
 
@@ -1305,6 +1331,147 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
         });
     }
 
+    private void StartBatteryPollingLoop()
+    {
+        if (_batteryService is null)
+        {
+            return;
+        }
+
+        StopBatteryPollingLoop();
+        _batteryPollCts = new CancellationTokenSource();
+        var token = _batteryPollCts.Token;
+        _batteryPollTask = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
+                {
+                    if (_disposed || !_radioService.CurrentStatus.IsEnabled)
+                    {
+                        continue;
+                    }
+
+                    await RefreshBatteryLevelsAsync(delayBeforeRead: TimeSpan.Zero, token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal shutdown
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Periodic battery polling loop ended unexpectedly.");
+            }
+        }, CancellationToken.None);
+    }
+
+    private void StopBatteryPollingLoop()
+    {
+        var cts = Interlocked.Exchange(ref _batteryPollCts, null);
+        if (cts is not null)
+        {
+            try { cts.Cancel(); } catch { }
+            cts.Dispose();
+        }
+        _batteryPollTask = null;
+    }
+
+    private async Task RefreshBatteryLevelsAsync(TimeSpan delayBeforeRead, CancellationToken cancellationToken = default)
+    {
+        if (_disposed || _batteryService is null || !_radioService.CurrentStatus.IsEnabled)
+        {
+            return;
+        }
+
+        if (delayBeforeRead > TimeSpan.Zero)
+        {
+            try
+            {
+                await _clock.DelayAsync(delayBeforeRead, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+
+        if (_disposed || !_radioService.CurrentStatus.IsEnabled)
+        {
+            return;
+        }
+
+        var connected = _devices.Values
+            .Where(d => d.ConnectionState == ConnectionState.Connected)
+            .Select(d => d.Clone())
+            .ToList();
+
+        if (connected.Count == 0)
+        {
+            return;
+        }
+
+        if (!await _batteryRefreshLock.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        try
+        {
+            var readings = await _batteryService.ReadBatteryLevelsAsync(connected, cancellationToken).ConfigureAwait(false);
+
+            foreach (var pair in readings)
+            {
+                if (!_devices.TryGetValue(pair.Key, out var live) || live.ConnectionState != ConnectionState.Connected)
+                {
+                    continue;
+                }
+
+                var reading = pair.Value;
+                var clampedPct = Math.Clamp(reading.Percentage, 0, 100);
+                var changed = live.BatteryLevelPercent != clampedPct
+                              || live.IsBatteryCharging != reading.IsCharging
+                              || live.BatterySource != reading.Source
+                              || !string.Equals(live.BatterySourceDetails, reading.Details, StringComparison.Ordinal);
+
+                live.BatteryLevelPercent = clampedPct;
+                live.IsBatteryCharging = reading.IsCharging;
+                live.BatterySource = reading.Source;
+                live.BatterySourceDetails = reading.Details;
+                live.BatteryUpdatedAt = reading.MeasuredAt;
+
+                if (changed)
+                {
+                    DeviceAddedOrUpdated?.Invoke(this, new DeviceDiscoveredEventArgs(live.Clone(), isUpdate: true));
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on shutdown
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Battery level refresh encountered an error.");
+        }
+        finally
+        {
+            _batteryRefreshLock.Release();
+        }
+    }
+
+    private static bool ClearBatteryTelemetry(BluetoothDeviceInfo device)
+    {
+        var hadValue = device.BatteryLevelPercent.HasValue || device.BatterySource != BatteryReadingSource.None;
+        device.BatteryLevelPercent = null;
+        device.IsBatteryCharging = null;
+        device.BatterySource = BatteryReadingSource.None;
+        device.BatterySourceDetails = null;
+        device.BatteryUpdatedAt = null;
+        return hadValue;
+    }
+
     private void ApplySupportMetadata(BluetoothDeviceInfo device)
     {
         var (level, mechanism, details) = _connectionManager.EvaluateSupport(device);
@@ -1377,5 +1544,6 @@ public sealed class DeviceMonitoringService : IDeviceMonitoringService
         _disposed = true;
         await StopAsync().ConfigureAwait(false);
         _syncLock.Dispose();
+        _batteryRefreshLock.Dispose();
     }
 }
