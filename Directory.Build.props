@@ -4,7 +4,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <Authors>BluetoothManager Engineering</Authors>
+    <Authors>SaBou</Authors>
+    <Company>SaBou</Company>
+    <Copyright>All Rights Reserved © SaBou | جميع الحقوق محفوظة © SaBou</Copyright>
     <Product>Bluetooth Manager</Product>
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>

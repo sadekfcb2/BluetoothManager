@@ -11,7 +11,7 @@
 
   <Properties>
     <DisplayName>Bluetooth Manager</DisplayName>
-    <PublisherDisplayName>BluetoothManager Engineering</PublisherDisplayName>
+    <PublisherDisplayName>SaBou</PublisherDisplayName>
     <Description>Windows Bluetooth management application with priority-based automatic reconnection for previously paired devices.</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>

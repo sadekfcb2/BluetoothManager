@@ -59,7 +59,7 @@ $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Bluet
 New-Item -Path $uninstallKey -Force | Out-Null
 Set-ItemProperty -Path $uninstallKey -Name "DisplayName" -Value "Bluetooth Manager"
 Set-ItemProperty -Path $uninstallKey -Name "DisplayVersion" -Value "1.0.0"
-Set-ItemProperty -Path $uninstallKey -Name "Publisher" -Value "BluetoothManager Engineering"
+Set-ItemProperty -Path $uninstallKey -Name "Publisher" -Value "SaBou"
 Set-ItemProperty -Path $uninstallKey -Name "DisplayIcon" -Value $exePath
 Set-ItemProperty -Path $uninstallKey -Name "InstallLocation" -Value $InstallDir
 Set-ItemProperty -Path $uninstallKey -Name "NoModify" -Value 1 -Type DWord

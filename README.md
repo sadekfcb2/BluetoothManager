@@ -85,3 +85,13 @@ Outputs are written to `BluetoothManager\dist\`:
 - `dist\BluetoothManager_1.0.0.0_x64.msix` — Packaged MSIX installer
 
 See [INSTALLATION.md](INSTALLATION.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md), and [HARDWARE_TESTING.md](HARDWARE_TESTING.md) for detailed deployment, diagnostics, and hardware test verification guides.
+
+---
+
+## Copyright / حقوق الملكية
+
+- **All Rights Reserved © SaBou**
+- **جميع الحقوق محفوظة © SaBou**
+
+See [LICENSE](LICENSE) for full details.
+
